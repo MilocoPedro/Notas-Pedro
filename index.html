@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Notas de voz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #17152b;
+    --bg-2: #201c3a;
+    --card: #26214a;
+    --card-border: #35305c;
+    --teal: #2dd4bf;
+    --amber: #ffb86b;
+    --pink: #ff8fa3;
+    --text: #f3f1fb;
+    --muted: #9a93bd;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;padding:0;}
+  body{
+    background: radial-gradient(1200px 800px at 50% -10%, var(--bg-2), var(--bg));
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 32px 16px 60px;
+    overflow-x:hidden;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:28px;
+    letter-spacing:-0.02em;
+    margin: 4px 0 2px;
+  }
+  .subtitle{
+    color:var(--muted);
+    font-size:14px;
+    margin-bottom:28px;
+    text-align:center;
+  }
+  .mic-wrap{
+    position:relative;
+    width:180px;
+    height:180px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:18px;
+  }
+  .ring{
+    position:absolute;
+    border-radius:50%;
+    border:1.5px solid rgba(45,212,191,0.35);
+    opacity:0;
+  }
+  .listening .ring{
+    animation: pulse 1.8s ease-out infinite;
+  }
+  .ring:nth-child(2){animation-delay:.5s;}
+  .ring:nth-child(3){animation-delay:1s;}
+  @keyframes pulse{
+    0%{ width:100px; height:100px; opacity:.6; }
+    100%{ width:190px; height:190px; opacity:0; }
+  }
+  button.mic{
+    width:104px;
+    height:104px;
+    border-radius:50%;
+    border:none;
+    cursor:pointer;
+    background: linear-gradient(160deg, var(--teal), #1aa89a);
+    box-shadow: 0 8px 30px rgba(45,212,191,0.35), inset 0 -6px 12px rgba(0,0,0,0.15);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: transform .15s ease, box-shadow .15s ease;
+    z-index:2;
+  }
+  button.mic:active{ transform: scale(0.94); }
+  .listening button.mic{
+    background: linear-gradient(160deg, var(--pink), #d9587a);
+    box-shadow: 0 8px 34px rgba(255,143,163,0.45), inset 0 -6px 12px rgba(0,0,0,0.15);
+  }
+  button.mic svg{ width:38px; height:38px; }
+  .status{
+    min-height: 24px;
+    font-size:14px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-align:center;
+  }
+  .status.on{ color: var(--teal); font-weight:600; }
+  .live-transcript{
+    min-height: 30px;
+    max-width: 520px;
+    width:100%;
+    text-align:center;
+    color: var(--text);
+    font-size:17px;
+    font-family:'Space Grotesk', sans-serif;
+    margin-bottom: 24px;
+    padding: 0 12px;
+    opacity: 0.9;
+  }
+  .divider{
+    width:100%;
+    max-width:560px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    color:var(--muted);
+    font-size:12px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    margin: 10px 0 18px;
+  }
+  .divider::before, .divider::after{
+    content:'';
+    flex:1;
+    height:1px;
+    background: var(--card-border);
+  }
+  .list{
+    width:100%;
+    max-width:560px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .empty{
+    text-align:center;
+    color:var(--muted);
+    font-size:14px;
+    padding: 30px 10px;
+    border:1px dashed var(--card-border);
+    border-radius:16px;
+  }
+  .item{
+    background: var(--card);
+    border:1px solid var(--card-border);
+    border-radius:16px;
+    padding:14px 16px;
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    animation: rise .35s ease;
+  }
+  @keyframes rise{
+    from{ opacity:0; transform: translateY(8px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  .item.done{ opacity:0.45; }
+  .item.done .item-text{ text-decoration: line-through; }
+  .tag{
+    flex-shrink:0;
+    width:34px;
+    height:34px;
+    border-radius:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:16px;
+  }
+  .tag.tarea{ background: rgba(255,184,107,0.16); }
+  .tag.cita{ background: rgba(255,143,163,0.16); }
+  .tag.nota{ background: rgba(45,212,191,0.16); }
+  .item-body{ flex:1; min-width:0; }
+  .item-text{
+    font-size:15px;
+    line-height:1.4;
+    word-wrap:break-word;
+  }
+  .item-meta{
+    margin-top:4px;
+    font-size:12px;
+    color: var(--muted);
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .item-meta .kind{
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    font-weight:600;
+  }
+  .kind.tarea{ color: var(--amber); }
+  .kind.cita{ color: var(--pink); }
+  .kind.nota{ color: var(--teal); }
+  .item-actions{
+    display:flex;
+    gap:6px;
+    flex-shrink:0;
+  }
+  .icon-btn{
+    background:transparent;
+    border:none;
+    cursor:pointer;
+    color: var(--muted);
+    width:28px;
+    height:28px;
+    border-radius:8px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: background .15s ease, color .15s ease;
+  }
+  .icon-btn:hover{ background: rgba(255,255,255,0.06); color: var(--text); }
+  .icon-btn svg{ width:16px; height:16px; }
+  .unsupported{
+    max-width:480px;
+    text-align:center;
+    color: var(--muted);
+    font-size:14px;
+    background: var(--card);
+    border:1px solid var(--card-border);
+    border-radius:16px;
+    padding:20px;
+    margin-top:20px;
+  }
+  @media (max-width: 420px){
+    .mic-wrap{ width:150px; height:150px; }
+    button.mic{ width:88px; height:88px; }
+  }
+</style>
+</head>
+<body>
+
+  <h1>Notas de voz</h1>
+  <div class="subtitle">Pulsa el micrófono y dicta una nota, tarea o cita</div>
+
+  <div class="mic-wrap" id="micWrap">
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <button class="mic" id="micBtn" aria-label="Dictar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/>
+        <path d="M19 11a7 7 0 0 1-14 0"/>
+        <line x1="12" y1="18" x2="12" y2="22"/>
+        <line x1="8" y1="22" x2="16" y2="22"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="status" id="status">Toca para empezar a hablar</div>
+  <div class="live-transcript" id="liveTranscript"></div>
+
+  <div class="divider">Tus elementos</div>
+
+  <div class="list" id="list"></div>
+
+  <div id="unsupported" style="display:none" class="unsupported">
+    Este navegador no admite reconocimiento de voz. Prueba a abrir esta app en Chrome o en un navegador basado en Chromium, donde la Web Speech API está disponible.
+  </div>
+
+<script>
+(function(){
+  const micBtn = document.getElementById('micBtn');
+  const micWrap = document.getElementById('micWrap');
+  const statusEl = document.getElementById('status');
+  const liveEl = document.getElementById('liveTranscript');
+  const listEl = document.getElementById('list');
+  const unsupportedEl = document.getElementById('unsupported');
+
+  const STORAGE_KEY = 'notas_voz_items';
+  let items = [];
+
+  const ICONS = { tarea: '✅', cita: '📅', nota: '📝' };
+  const LABELS = { tarea: 'Tarea', cita: 'Cita', nota: 'Nota' };
+
+  function classify(text){
+    const t = text.toLowerCase();
+    const citaWords = ['cita', 'reunión', 'reunion', 'quedar con', 'quedada', 'consulta', 'visita al médico', 'visita al medico'];
+    const timePattern = /\b(a las|a la)\s*\d{1,2}(:\d{2})?\b/;
+    const dayWords = ['lunes','martes','miércoles','miercoles','jueves','viernes','sábado','sabado','domingo','mañana','pasado mañana','hoy'];
+    const tareaWords = ['tengo que', 'recuérdame', 'recuerdame', 'recordar', 'hay que', 'no olvidar', 'pendiente', 'comprar', 'llamar a', 'enviar', 'terminar'];
+
+    const hasTime = timePattern.test(t);
+    const hasDay = dayWords.some(w => t.includes(w));
+    const looksCita = citaWords.some(w => t.includes(w)) || (hasTime && hasDay);
+    if (looksCita) return 'cita';
+
+    const looksTarea = tareaWords.some(w => t.includes(w)) || hasDay;
+    if (looksTarea) return 'tarea';
+
+    return 'nota';
+  }
+
+  function extractWhen(text){
+    const t = text.toLowerCase();
+    const dayWords = ['lunes','martes','miércoles','miercoles','jueves','viernes','sábado','sabado','domingo','mañana','pasado mañana','hoy'];
+    let when = '';
+    for (const d of dayWords){
+      if (t.includes(d)){ when = d; break; }
+    }
+    const timeMatch = t.match(/\b(a las|a la)\s*(\d{1,2}(:\d{2})?)\b/);
+    if (timeMatch){
+      when = (when ? when + ' ' : '') + 'a las ' + timeMatch[2];
+    }
+    return when;
+  }
+
+  function formatTimestamp(ts){
+    const d = new Date(ts);
+    return d.toLocaleString('es-ES', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+  }
+
+  function loadItems(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      items = raw ? JSON.parse(raw) : [];
+    } catch(e){
+      items = [];
+    }
+    render();
+  }
+
+  function saveItems(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch(e){
+      console.error('No se pudo guardar', e);
+    }
+  }
+
+  function render(){
+    if (items.length === 0){
+      listEl.innerHTML = '<div class="empty">Aún no hay nada. Dicta tu primera nota, tarea o cita.</div>';
+      return;
+    }
+    const sorted = [...items].sort((a,b) => b.createdAt - a.createdAt);
+    listEl.innerHTML = sorted.map(item => `
+      <div class="item ${item.done ? 'done' : ''}" data-id="${item.id}">
+        <div class="tag ${item.tipo}">${ICONS[item.tipo]}</div>
+        <div class="item-body">
+          <div class="item-text">${escapeHtml(item.text)}</div>
+          <div class="item-meta">
+            <span class="kind ${item.tipo}">${LABELS[item.tipo]}</span>
+            ${item.when ? `<span>· ${escapeHtml(item.when)}</span>` : ''}
+            <span>· ${formatTimestamp(item.createdAt)}</span>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="icon-btn" data-action="toggle" title="Marcar como hecho">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+          <button class="icon-btn" data-action="delete" title="Eliminar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  listEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.icon-btn');
+    if (!btn) return;
+    const itemEl = e.target.closest('.item');
+    const id = itemEl.getAttribute('data-id');
+    const action = btn.getAttribute('data-action');
+    const idx = items.findIndex(i => i.id === id);
+    if (idx === -1) return;
+    if (action === 'toggle'){
+      items[idx].done = !items[idx].done;
+    } else if (action === 'delete'){
+      items.splice(idx, 1);
+    }
+    saveItems();
+    render();
+  });
+
+  function addItem(text){
+    const tipo = classify(text);
+    const when = extractWhen(text);
+    const item = {
+      id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+      text: text.trim(),
+      tipo,
+      when,
+      createdAt: Date.now(),
+      done: false
+    };
+    items.push(item);
+    saveItems();
+    render();
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognizing = false;
+  let recognition = null;
+
+  if (!SpeechRecognition){
+    unsupportedEl.style.display = 'block';
+    micBtn.disabled = true;
+    statusEl.textContent = 'No disponible en este navegador';
+  } else {
+    recognition = new SpeechRecognition();
+    recognition.lang = 'es-ES';
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+      recognizing = true;
+      micWrap.classList.add('listening');
+      statusEl.textContent = 'Escuchando…';
+      statusEl.classList.add('on');
+      liveEl.textContent = '';
+    };
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      let final = '';
+      for (let i = event.resultIndex; i < event.results.length; i++){
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal){
+          final += transcript;
+        } else {
+          interim += transcript;
+        }
+      }
+      liveEl.textContent = final || interim;
+      if (final.trim()){
+        addItem(final);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      statusEl.classList.remove('on');
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed'){
+        statusEl.textContent = 'Permiso de micrófono denegado';
+      } else if (event.error === 'no-speech'){
+        statusEl.textContent = 'No se ha oído nada, inténtalo de nuevo';
+      } else {
+        statusEl.textContent = 'Error: ' + event.error;
+      }
+    };
+
+    recognition.onend = () => {
+      recognizing = false;
+      micWrap.classList.remove('listening');
+      statusEl.classList.remove('on');
+      if (statusEl.textContent === 'Escuchando…'){
+        statusEl.textContent = 'Toca para empezar a hablar';
+      }
+      setTimeout(() => { liveEl.textContent = ''; }, 1200);
+    };
+
+    micBtn.addEventListener('click', () => {
+      if (recognizing){
+        recognition.stop();
+      } else {
+        try{
+          recognition.start();
+        } catch(e){
+          // ya estaba iniciado
+        }
+      }
+    });
+  }
+
+  loadItems();
+})();
+</script>
+</body>
+</html>
